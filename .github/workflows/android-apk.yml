@@ -40,15 +40,43 @@ jobs:
 
       - name: Sign APK for sideloading
         run: |
-          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          set -euo pipefail
           OUT=apps/mobile/android/app/build/outputs/apk/release
+          echo "ANDROID_HOME=${ANDROID_HOME:-<unset>} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-<unset>}"
+          ls -la "$OUT"
+
+          # قالب Expo يوقّع نسخة release بمفتاح debug، فيخرج الملف باسم app-release.apk
+          # (وليس app-release-unsigned.apk)، لذلك نقبل الاسمين.
+          if [ -f "$OUT/app-release-unsigned.apk" ]; then
+            UNSIGNED="$OUT/app-release-unsigned.apk"
+          elif [ -f "$OUT/app-release.apk" ]; then
+            UNSIGNED="$OUT/app-release.apk"
+          else
+            echo "لم يُعثر على ملف APK داخل $OUT"
+            exit 1
+          fi
+
+          # ابحث عن apksigner في المواقع المعروفة ثم في النظام كله
+          SDK_TOOLS=$(find "${ANDROID_HOME:-/nonexistent}" "${ANDROID_SDK_ROOT:-/nonexistent}" \
+            "$HOME/Android/Sdk" /usr/local/lib/android/sdk \
+            -type f -name apksigner 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$SDK_TOOLS" ]; then
+            SDK_TOOLS=$(find / -type f -name apksigner 2>/dev/null | sort -V | tail -1 || true)
+          fi
+          if [ -z "$SDK_TOOLS" ]; then
+            echo "apksigner غير موجود على الـ runner"
+            exit 1
+          fi
+          TOOLS_DIR=$(dirname "$SDK_TOOLS")
+          echo "أدوات التوقيع: $TOOLS_DIR"
+
           keytool -genkeypair -v -keystore /tmp/ashossend.jks -alias ashossend \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass ashossend -keypass ashossend \
-            -dname "CN=ASHOSSEND, OU=Mobile, O=ASHOSSEND, L=Riyadh, C=SA" >/dev/null 2>&1
-          SDK_TOOLS=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
-          TOOLS_DIR=$(dirname "$SDK_TOOLS")
-          "$TOOLS_DIR/zipalign" -f -v 4 "$OUT/app-release-unsigned.apk" "$OUT/ashossend-aligned.apk"
+            -dname "CN=ASHOSSEND, OU=Mobile, O=ASHOSSEND, L=Riyadh, C=SA" >/dev/null 2>&1 \
+            || { echo "فشل توليد مفتاح التوقيع"; exit 1; }
+
+          "$TOOLS_DIR/zipalign" -f -v 4 "$UNSIGNED" "$OUT/ashossend-aligned.apk"
           "$TOOLS_DIR/apksigner" sign \
             --ks /tmp/ashossend.jks --ks-pass pass:ashossend --key-pass pass:ashossend \
             --out "$OUT/ashossend.apk" "$OUT/ashossend-aligned.apk"
