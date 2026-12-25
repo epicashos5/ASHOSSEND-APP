@@ -1,0 +1,148 @@
+# ASHOSSEND — أشوسيند 🕸️
+
+تطبيق مراسلة بطابع **هادئ**، خطوط حمراء افتراضياً (قابلة للتغيير من الإعدادات)، شعار عنكبوت/بطل بلازمي أسطوري، ودعم **4 لغات**: العربية، الإنجليزية، الفرنسية، الإسبانية.
+
+> ملاحظة حقوقية: الشعار **أصلي ومستوحى** من صورة المستخدم ومن طابع الأبطال العنكبوتيين؛ لا ينسخ شعار أو وجه Spider-Man الرسمي، حتى يمكن استخدامه بأمان في متجر أو كعلامة تجارية خاصة.
+
+---
+
+## البنية
+
+| المسار | الوظيفة |
+| --- | --- |
+| `packages/shared` | الأنواع، الترجمات، الألوان، ثوابت الشعار (تُبنى إلى `dist`) |
+| `apps/server` | Node.js + TypeScript + `node:sqlite` + Socket.IO — حسابات، جهات اتصال، محادثات، رسائل فورية |
+| `apps/web` | React + Vite + Tailwind — **PWA قابلة للتثبيت** |
+| `apps/mobile` | Expo / React Native — نسخة الموبايل للـ APK |
+| `scripts/` | توليد الشعار الأسطوري والأيقونات محلياً بـ PIL (بدون أي رصيد مدفوع) |
+| `.github/workflows/android-apk.yml` | بناء APK مجاني وتوقيعه ورفعه إلى GitHub Releases |
+
+الميزات: تسجيل/دخول، بحث عن مستخدمين، إضافة جهات اتصال، محادثات ثنائية وجماعية، رسائل فورية، حالة متصل/كتابة/قراءة، تعديل وحذف الرسائل، تعدد لغات مع RTL، 8 ألوان جاهزة + لون مخصص، مظهر فاتح/داكن، **الإشعارات داخل التطبيق + اهتزاز**، و**الميزات الخمس**: صور وملفات، ردود وتفاعلات، رسائل صوتية، قنوات، بحث متقدم (نص/مرسل/تاريخ).
+
+> الملفات تُحفظ محلياً في `apps/server/data/uploads` (خارج Git) وتُرسل عبر رابط بمفتاح عشوائي. الحد الحالي للرفع في النموذج الأولي ~35 ميغابايت لكل ملف؛ يمكن رفعه لاحقاً عند الحاجة.
+
+---
+
+## التشغيل محلياً
+
+```bash
+npm install
+npm run build -w @ashossend/shared
+npm run dev:server     # http://localhost:4000
+npm run dev:web        # http://localhost:5173  (بروكسي /api و /socket.io إلى 4000)
+```
+
+أو `npm run dev` للاثنين معاً. قاعدة البيانات تُنشأ تلقائياً في `apps/server/data/ashossend.db`.
+
+للموبايل (محاكي أندرويد أو جهاز على نفس الشبكة):
+
+```bash
+npm run dev:mobile
+# ثم عدّل Server URL من الإعدادات إلى IP جهازك: http://192.168.1.5:4000
+```
+
+---
+
+## APK مجاني بالسيدلود (بدون مصاري) ✅
+
+1. أنشئ مستودع GitHub وادفع هذا المجلد إليه:
+   ```bash
+   git init
+   git add .
+   git commit -m "ASHOSSEND first build"
+   git remote add origin https://github.com/<your-name>/<your-repo>.git
+   git push -u origin main
+   ```
+2. افتح **Actions** → اختر «Build free Android APK» → **Run workflow**.
+3. بعد انتهاء البناء، حمّل الملف `ashossend-apk` من صفحة الـ workflow (أو من **Artifacts**).
+4. لرابط دائم داخل التطبيق: أنشئ وسم إصدار:
+   ```bash
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+   الـ workflow سينشر Release ويمرر الملف باسم `ashossend.apk`، فيصبح الرابط:
+   `https://github.com/<your-name>/<your-repo>/releases/latest/download/ashossend.apk`
+5. إن كان اسم مستودعك مختلفاً، غيّر `VITE_APK_URL` أثناء بناء الويب:
+   ```bash
+   VITE_APK_URL=https://github.com/<you>/<repo>/releases/latest/download/ashossend.apk npm run build -w @ashossend/web
+   ```
+6. على الهاتف: فعّل «تثبيت تطبيقات من مصادر غير معروفة»، افتح رابط APK وثبّته، ثم من **الإعدادات** اضبط **API URL** إلى عنوان السيرفر.
+
+البناء مجاني بالكامل: سيرفرات GitHub + Android SDK الموجودة على الـ runner + توقيع بمفتاح مُولّد داخل الـ workflow. لا حساب Expo ولا رسوم متجر.
+
+> تنبيه: كل running يُولّد مفتاح توقيع جديد. إذا ثبّت المستخدم نسخة قديمة وحدّثها بمفتاح مختلف، قد يحتاج إلغاء التثبيت أولاً. للتحديث السلس لاحقاً، خزّن الـ keystore كـ GitHub Secret وعدّل الـ workflow.
+
+### لماذا لا App Store / Google Play مجاناً؟
+
+- Apple: عضوية **$99/سنة** للنشر (الحساب المجاني يسمح بالتجربة على أجهزتك عبر Xcode فقط).
+- Google: **$25 مرة واحدة** لتسجيل Play Console + تحقق هوية واختبارات.
+- البديل المجاني: **PWA** (ثبّت من المتصفح على iOS/Android)، أو **APK بالسيدلود** كما فوق.
+
+---
+
+## PWA (تثبيت من المتصفح — مجاني)
+
+انشر مجلد `apps/web/dist` على أي استضافة مجانية (Netlify / Vercel / GitHub Pages). افتح الرابط من الهاتف ثم:
+- Android: زر «Install app» من قائمة المتصفح أو زر التثبيت داخل الإعدادات.
+- iOS: زر المشاركة ← «Add to Home Screen».
+
+يجب ضبط `VITE_API_URL` إلى رابط السيرفر العام أثناء بناء الويب، وإضافة نفس الرابط إلى `CLIENT_ORIGIN` في السيرفر و`cors`.
+
+---
+
+## متغيرات البيئة
+
+`apps/server/.env` (انسخ من `.env.example` ثم املأ `JWT_SECRET`):
+
+```
+PORT=4000
+JWT_SECRET=            # 32 حرفاً عشوائياً على الأقل — إلزامي في الإنتاج
+DB_PATH=./data/ashossend.db
+CLIENT_ORIGIN=http://localhost:5173
+NODE_ENV=development   # production عند النشر
+UPLOAD_QUOTA_MB=500    # حصة المرفقات لكل مستخدم
+```
+
+السيرفر يقرأ `.env` تلقائياً عند الإقلاع (بدون حزمة إضافية)، والقيم الموجودة في بيئة النظام لها الأولوية.
+عند `NODE_ENV=production` يرفض السيرفر الإقلاع إذا كان `JWT_SECRET` فارغاً أو أقصر من 32 حرفاً، حتى لا يُنشر بسر تطوير معروف.
+
+`apps/web`: `VITE_API_URL`، `VITE_APK_URL`.
+`apps/mobile`: `EXPO_PUBLIC_API_URL` (اختياري؛ الافتراضي `http://10.0.2.2:4000` ويمكن تغييره من الإعدادات).
+
+---
+
+## قائمة تحقق قبل النشر
+
+1. `apps/server/.env` فيه `JWT_SECRET` عشوائي و`NODE_ENV=production` و`CLIENT_ORIGIN` = رابط الواجهة.
+2. السيرفر خلف HTTPS (Reverse proxy مثل Nginx أو Caddy) — التوكن يُرسل في ترويسة `Authorization`، وبدون HTTPS يمكن التقاطه.
+3. `apps/web` بُنيت بـ `VITE_API_URL` = رابط السيرفر العام (`npm run build -w @ashossend/web`).
+4. مجلد `apps/server/data` (القاعدة + `uploads`) على قرص دائم و**خارج Git**، ونسخة احتياطية دورية.
+5. جرّب يدوياً: تسجيل، محادثة، صورة، ملف، رسالة صوتية، تفاعل، رد، بحث، قناة.
+
+### المرفقات (حدود النموذج الأولي)
+
+- الرفع يتم كـ base64 داخل JSON، بحد ~35 ميغابايت للملف و`UPLOAD_QUOTA_MB` لكل مستخدم.
+- الصور والصوت والفيديو تُعرض مباشرة، وما عداها (HTML، SVG، PDF…) يُنزَّل ولا يُعرض — حتى لا يشغّل سكربت على أصل الـ API.
+- الملف يُحذف من القرص عند حذف رسالته، والملفات التي لا تُستعمل في رسالة تُحذف بعد 24 ساعة.
+- الوصول للملف عبر مفتاح عشوائي في الرابط (`/api/uploads/:id?key=…`) بلا JWT: من يملك الرابط يفتح الملف.
+- ميزة «الهمس المؤقت» (رسائل تذوب تلقائياً) **مؤجّلة**: أنواعها ونصوصها موجودة في `packages/shared` لكن بلا تنفيذ في السيرفر أو الواجهات.
+
+## الشعار والأيقونات
+
+الشعار المعتمد للتطبيق هو الصورة المختارة في `apps/web/public/brand/ashossend-legend-logo.png`، ومنها تُولَّد كل الأيقونات:
+
+```bash
+python3 scripts/generate-icons.py   # يحدّث أيقونات PWA + APK من صورة الشعار
+```
+
+لتغيير الشعار لاحقاً، استبدل ملف `ashossend-legend-logo.png` ثم شغّل الأمر أعلاه وأعد بناء الويب (`npm run build`). (`scripts/generate-legend-logo.py` سكربت قديم اختياري ولا يُستخدم حالياً.)
+
+---
+
+## أوامر تحقق
+
+```bash
+npm run check                       # أنواع الخادم والويب
+npm run build                       # shared + server + web + PWA
+npm run typecheck -w @ashossend/mobile
+```

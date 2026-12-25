@@ -1,0 +1,103 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent: #d1495b;
+  --accent-strong: #b93d4d;
+  --accent-soft: #fbedef;
+  --accent-softer: #fdf7f8;
+  --on-accent: #ffffff;
+  --surface: #faf9f8;
+  --surface-2: #ffffff;
+  --surface-3: #f2efed;
+  --line: #e8e3e0;
+  --ink: #24282d;
+  --muted: #8d939b;
+}
+
+[data-theme='dark'] {
+  --surface: #111418;
+  --surface-2: #171b20;
+  --surface-3: #1e2329;
+  --line: #2a3037;
+  --ink: #e9ebee;
+  --muted: #929aa3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  @apply bg-surface text-ink font-sans antialiased;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.calm-bg {
+  background-color: var(--surface-2);
+  background-image: radial-gradient(circle at 50% 40%, var(--accent-softer) 0%, transparent 62%);
+}
+
+.soft-ring {
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.message-in {
+  @apply rounded-2xl rounded-br-md bg-surface-3 px-4 py-2.5 text-[15px] leading-relaxed;
+}
+.message-out {
+  @apply rounded-2xl rounded-bl-md bg-accent px-4 py-2.5 text-[15px] leading-relaxed;
+  color: var(--on-accent);
+}
+
+@keyframes float-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.float-in {
+  animation: float-in 0.28s ease-out both;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.pulse-soft {
+  animation: pulse-soft 2.4s ease-in-out infinite;
+}

@@ -1,0 +1,4 @@
+# npm workspaces هو المدير الأساسي؛ هذا الملف لمن يفضّل pnpm.
+packages:
+  - "packages/*"
+  - "apps/*"
