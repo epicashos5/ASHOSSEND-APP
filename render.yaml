@@ -1,0 +1,48 @@
+# مخطط نشر Render: سيرفر الـ API (مع قرص دائم) + واجهة الويب الثابتة (PWA).
+# الاستخدام: في Render اختر New + ثم Blueprint، واربط المستودع.
+# إن كان الاسم ashossend-api أو ashossend-web محجوزاً، غيّره هنا وفي CLIENT_ORIGIN و VITE_API_URL
+# وفي EXPO_PUBLIC_API_URL داخل .github/workflows/android-apk.yml
+
+services:
+  - type: web
+    name: ashossend-api
+    runtime: node
+    plan: starter # القرص الدائم يحتاج خطة مدفوعة (لا يتوفر في الخطة المجانية)
+    buildCommand: npm install --no-audit --no-fund && npm run build -w @ashossend/shared && npm run build -w @ashossend/server
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 5 # قاعدة البيانات والمرفقات تُحفظ هنا
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true # يولّده Render عشوائياً، ولا يُكتب في المستودع
+      - key: DB_PATH
+        value: /var/data/ashossend.db
+      - key: CLIENT_ORIGIN
+        value: https://ashossend-web.onrender.com
+      - key: UPLOAD_QUOTA_MB
+        value: "500"
+
+  - type: web
+    name: ashossend-web
+    runtime: static
+    buildCommand: npm install --no-audit --no-fund && npm run build -w @ashossend/shared && npm run build -w @ashossend/web
+    staticPublishPath: ./apps/web/dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_URL
+        value: https://ashossend-api.onrender.com
+      - key: VITE_APK_URL
+        value: https://github.com/epicashos5/ASHOSSEND-APP/releases/latest/download/ashossend.apk
+    routes:
+      # تطبيق صفحة واحدة: أي مسار يرجع index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html

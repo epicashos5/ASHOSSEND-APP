@@ -70,7 +70,30 @@ npm run dev:mobile
 
 البناء مجاني بالكامل: سيرفرات GitHub + Android SDK الموجودة على الـ runner + توقيع بمفتاح مُولّد داخل الـ workflow. لا حساب Expo ولا رسوم متجر.
 
-> تنبيه: كل running يُولّد مفتاح توقيع جديد. إذا ثبّت المستخدم نسخة قديمة وحدّثها بمفتاح مختلف، قد يحتاج إلغاء التثبيت أولاً. للتحديث السلس لاحقاً، خزّن الـ keystore كـ GitHub Secret وعدّل الـ workflow.
+> تنبيه: كل running يُولّد مفتاح توقيع جديد. إذا ثبّت المستخدم نسخة قديمة وحدّثها بمفتاح مختلف، قد يحتاج إلغاء التثبيت أولاً. للتحديث السلس لاحقاً، خزّن الـ keystore كـ GitHub Secret (انظر «مفتاح توقيع ثابت» أدناه).
+
+### مفتاح توقيع ثابت (تحديثات سلسة)
+
+الـ workflow يستخدم مفتاحاً ثابتاً إذا وُجد السرّان التاليان في GitHub (Settings ← Secrets and variables ← Actions):
+
+| السرّ | المحتوى |
+| --- | --- |
+| `KEYSTORE_BASE64` | محتوى ملف المفتاح (`.p12` أو `.jks`) مُرمَّزاً بـ base64 في سطر واحد |
+| `KEYSTORE_PASSWORD` | كلمة مرور المفتاح (اسم المفتاح داخله: `ashossend`) |
+
+توليد مفتاح جديد (بدون Java، بـ openssl):
+
+```bash
+mkdir -p ~/ashossend-signing && cd ~/ashossend-signing
+PASS=$(openssl rand -base64 24)
+openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 10000 \
+  -subj "/CN=ASHOSSEND, OU=Mobile, O=ASHOSSEND, L=Riyadh, C=SA"
+openssl pkcs12 -export -out release.p12 -inkey key.pem -in cert.pem -name ashossend -passout "pass:$PASS"
+base64 -w 0 release.p12 > release.p12.base64
+echo "KEYSTORE_PASSWORD=$PASS"
+```
+
+احتفظ بـ `release.p12` و`$PASS` في مكان آمن (مدير كلمات مرور). من يفقدهما لا يستطيع إصدار تحديثات للتطبيق نفسه.
 
 ### لماذا لا App Store / Google Play مجاناً؟
 
@@ -108,6 +131,31 @@ UPLOAD_QUOTA_MB=500    # حصة المرفقات لكل مستخدم
 
 `apps/web`: `VITE_API_URL`، `VITE_APK_URL`.
 `apps/mobile`: `EXPO_PUBLIC_API_URL` (اختياري؛ الافتراضي `http://10.0.2.2:4000` ويمكن تغييره من الإعدادات).
+
+---
+
+## النشر على Render (الطريقة المعتمدة)
+
+الملف `render.yaml` في جذر المستودع يعرّف خدمتين:
+
+| الخدمة | النوع | الرابط المتوقع |
+| --- | --- | --- |
+| `ashossend-api` | Node + قرص دائم 5 غيغابايت | `https://ashossend-api.onrender.com` |
+| `ashossend-web` | موقع ثابت (PWA) | `https://ashossend-web.onrender.com` |
+
+الخطوات:
+
+1. أنشئ حساباً على [render.com](https://render.com) واربطه بحساب GitHub.
+2. اختر **New +** ← **Blueprint**، ثم اختر المستودع `ASHOSSEND-APP` واضغط **Apply**.
+3. Render يبني الخدمتين وينشئ القرص ويولّد `JWT_SECRET` تلقائياً. خطة `starter` للسيرفر مدفوعة (القرص الدائم لا يتوفر في المجانية)، والواجهة الثابتة مجانية.
+4. بعد نجاح البناء: افتح `https://ashossend-api.onrender.com/api/health` وتأكد من ردّ `{"ok":true,...}`.
+5. في تطبيق الموبايل: من **الإعدادات** اضبط **API URL** إلى `https://ashossend-api.onrender.com`.
+
+ملاحظات:
+
+- قاعدة البيانات والمرفقات تُحفظ على القرص الدائم في `/var/data` (خارج Git). خذ نسخة احتياطية دورية.
+- إذا كان الاسم `ashossend-api` أو `ashossend-web` محجوزاً، غيّره في `render.yaml` (وفي `CLIENT_ORIGIN` و`VITE_API_URL`) وفي `EXPO_PUBLIC_API_URL` داخل `.github/workflows/android-apk.yml`، ثم أعد بناء الـ APK.
+- لا ترفع عدد النسخ (instances) فوق 1: القاعدة SQLite وحالة الاتصال في الذاكرة لنسخة واحدة.
 
 ---
 
