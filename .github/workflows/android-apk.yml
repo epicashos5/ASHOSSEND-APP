@@ -12,6 +12,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # عنوان السيرفر المنشور الذي يتصل به التطبيق افتراضياً (يمكن تغييره من إعدادات التطبيق)
+      EXPO_PUBLIC_API_URL: https://ashossend-api.onrender.com
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +42,9 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Sign APK for sideloading
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           OUT=apps/mobile/android/app/build/outputs/apk/release
@@ -70,15 +76,31 @@ jobs:
           TOOLS_DIR=$(dirname "$SDK_TOOLS")
           echo "أدوات التوقيع: $TOOLS_DIR"
 
-          keytool -genkeypair -v -keystore /tmp/ashossend.jks -alias ashossend \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass ashossend -keypass ashossend \
-            -dname "CN=ASHOSSEND, OU=Mobile, O=ASHOSSEND, L=Riyadh, C=SA" >/dev/null 2>&1 \
-            || { echo "فشل توليد مفتاح التوقيع"; exit 1; }
+          # مفتاح ثابت محفوظ في أسرار GitHub (تحديثات سلسة)، وإلا مفتاح مؤقت يُولَّد في كل بناء
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > /tmp/ashossend-release.p12
+            KS=/tmp/ashossend-release.p12
+            if [ -z "${KEYSTORE_PASSWORD:-}" ]; then
+              echo "KEYSTORE_BASE64 موجود لكن KEYSTORE_PASSWORD غير مضبوط"
+              exit 1
+            fi
+            KS_PASS="$KEYSTORE_PASSWORD"
+            echo "التوقيع بالمفتاح المحفوظ"
+          else
+            keytool -genkeypair -v -keystore /tmp/ashossend.jks -alias ashossend \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass ashossend -keypass ashossend \
+              -dname "CN=ASHOSSEND, OU=Mobile, O=ASHOSSEND, L=Riyadh, C=SA" >/dev/null 2>&1 \
+              || { echo "فشل توليد مفتاح التوقيع"; exit 1; }
+            KS=/tmp/ashossend.jks
+            KS_PASS=ashossend
+            echo "تحذير: لا يوجد KEYSTORE_BASE64 — مفتاح مؤقت، والتحديث القادم يتطلب إلغاء تثبيت النسخة القديمة"
+          fi
 
           "$TOOLS_DIR/zipalign" -f -v 4 "$UNSIGNED" "$OUT/ashossend-aligned.apk"
           "$TOOLS_DIR/apksigner" sign \
-            --ks /tmp/ashossend.jks --ks-pass pass:ashossend --key-pass pass:ashossend \
+            --ks "$KS" --ks-key-alias ashossend \
+            --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
             --out "$OUT/ashossend.apk" "$OUT/ashossend-aligned.apk"
           "$TOOLS_DIR/apksigner" verify --print-certs "$OUT/ashossend.apk"
           echo "APK_PATH=$OUT/ashossend.apk" >> "$GITHUB_ENV"
