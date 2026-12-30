@@ -1,0 +1,16 @@
+# استبعاد ما لا يلزم داخل صورة Docker (تسريع البناء وتقليل الحجم)
+node_modules
+**/node_modules
+dist
+**/dist
+.git
+.github
+android
+ios
+apps/mobile
+apps/server/data
+*.log
+.env
+**/.env
+coverage
+.expo

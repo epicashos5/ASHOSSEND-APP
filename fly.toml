@@ -1,0 +1,41 @@
+# إعداد Fly.io لتطبيق ASHOSSEND: خدمة واحدة (واجهة + API) على منفذ 4000 مع قرص دائم للبيانات.
+# الأوامر (بعد تسجيل الدخول): fly apps create ashossend && fly volumes create data --size 5 && fly secrets set JWT_SECRET=... && fly deploy
+# إن كان الاسم ashossend محجوزاً، غيّره هنا وفي CLIENT_ORIGIN.
+
+app = "ashossend"
+primary_region = "cdg" # باريس — غيّرها إن أردت منطقة أقرب (مثل mad أو fra)
+
+[build]
+  [build.args]
+    VITE_APK_URL = "https://github.com/epicashos5/ASHOSSEND-APP/releases/latest/download/ashossend.apk"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "4000"
+  DB_PATH = "/data/ashossend.db" # على القرص الدائم
+  UPLOAD_QUOTA_MB = "500"
+  CLIENT_ORIGIN = "https://ashossend.fly.dev"
+
+# قرص دائم: قاعدة البيانات والمرفقات (لا تُفقد عند إعادة النشر)
+[[mounts]]
+  source = "data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  auto_stop_machines = "off" # تطبيق محادثة: يبقى يعمل دائماً (يدعم WebSocket)
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/health"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
