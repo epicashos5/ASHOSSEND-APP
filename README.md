@@ -136,26 +136,27 @@ UPLOAD_QUOTA_MB=500    # حصة المرفقات لكل مستخدم
 
 ## النشر على Render (الطريقة المعتمدة)
 
-الملف `render.yaml` في جذر المستودع يعرّف خدمتين:
+الملف `render.yaml` في جذر المستودع يعرّف **خدمة واحدة** تخدم الواجهة (PWA) والـ API معاً، فيكون للناس رابط واحد يفتحونه من المتصفح:
 
 | الخدمة | النوع | الرابط المتوقع |
 | --- | --- | --- |
-| `ashossend-api` | Node + قرص دائم 5 غيغابايت | `https://ashossend-api.onrender.com` |
-| `ashossend-web` | موقع ثابت (PWA) | `https://ashossend-web.onrender.com` |
+| `ashossend` | Node (الواجهة + الـ API) | `https://ashossend.onrender.com` |
 
 الخطوات:
 
 1. أنشئ حساباً على [render.com](https://render.com) واربطه بحساب GitHub.
 2. اختر **New +** ← **Blueprint**، ثم اختر المستودع `ASHOSSEND-APP` واضغط **Apply**.
-3. Render يبني الخدمتين وينشئ القرص ويولّد `JWT_SECRET` تلقائياً. خطة `starter` للسيرفر مدفوعة (القرص الدائم لا يتوفر في المجانية)، والواجهة الثابتة مجانية.
-4. بعد نجاح البناء: افتح `https://ashossend-api.onrender.com/api/health` وتأكد من ردّ `{"ok":true,...}`.
-5. في تطبيق الموبايل: من **الإعدادات** اضبط **API URL** إلى `https://ashossend-api.onrender.com`.
+3. Render يبني المشروع (shared + server + web) ويولّد `JWT_SECRET` تلقائياً.
+4. بعد نجاح البناء: افتح `https://ashossend.onrender.com/api/health` وتأكد من ردّ `{"ok":true,...}`، ثم افتح الرابط الرئيسي في المتصفح.
+5. في تطبيق الموبايل: من **الإعدادات** اضبط **API URL** إلى `https://ashossend.onrender.com`.
 
 ملاحظات:
 
-- قاعدة البيانات والمرفقات تُحفظ على القرص الدائم في `/var/data` (خارج Git). خذ نسخة احتياطية دورية.
-- إذا كان الاسم `ashossend-api` أو `ashossend-web` محجوزاً، غيّره في `render.yaml` (وفي `CLIENT_ORIGIN` و`VITE_API_URL`) وفي `EXPO_PUBLIC_API_URL` داخل `.github/workflows/android-apk.yml`، ثم أعد بناء الـ APK.
+- **الخطة المجانية** (`plan: free`): لا يوجد قرص دائم، فقاعدة البيانات (SQLite) والمرفقات **تُفقد عند كل إعادة تشغيل أو نشر جديد**، والسيرفر ينام بعد 15 دقيقة بلا زوار (أول طلب بعده بطيء). مناسبة للتجربة، لا للاستخدام الحقيقي.
+- للترقية: غيّر `plan` إلى `starter` وأضف قرصاً دائماً (`disk` مع `mountPath: /var/data` و`DB_PATH=/var/data/ashossend.db`) — انظر تاريخ Git للإعداد السابق.
+- إذا كان الاسم `ashossend` محجوزاً، غيّره في `render.yaml` **وفي `CLIENT_ORIGIN`** (النمط `https://<الاسم>-*.onrender.com` مسموح تلقائياً)، ثم أعد النشر.
 - لا ترفع عدد النسخ (instances) فوق 1: القاعدة SQLite وحالة الاتصال في الذاكرة لنسخة واحدة.
+- تقديم الواجهة من السيرفر يتم في `apps/server/src/index.ts` (مجلد `apps/web/dist` إن وُجد)، والـ CORS في `isAllowedOrigin` داخل `apps/server/src/config.ts`.
 
 ---
 
