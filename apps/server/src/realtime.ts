@@ -1,6 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server as SocketServer } from 'socket.io';
 import { verifyToken } from './crypto.js';
+import { isAllowedOrigin } from './config.js';
 import { getUser, isMember, toMessage, db, type MessageRow } from './db.js';
 import type { Message, Presence } from '@ashossend/shared';
 
@@ -8,9 +9,9 @@ let io: SocketServer | null = null;
 const socketsByUser = new Map<string, Set<string>>();
 const typingTimers = new Map<string, NodeJS.Timeout>();
 
-export function setupRealtime(server: HttpServer, origin: string | string[]): SocketServer {
+export function setupRealtime(server: HttpServer): SocketServer {
   io = new SocketServer(server, {
-    cors: { origin, credentials: true },
+    cors: { origin: (origin, cb) => cb(null, isAllowedOrigin(origin)), credentials: true },
   });
 
   io.use((socket, next) => {

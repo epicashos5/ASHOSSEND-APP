@@ -50,3 +50,19 @@ export const config = {
     .map((s) => s.trim())
     .filter(Boolean),
 };
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// هل يُسمح لهذا الأصل؟ تطابق تام، أو نمط فيه * يطابق مقطعاً واحداً
+// (مثل https://*.trycloudflare.com لروابط النفق المؤقتة).
+// الطلبات بلا Origin (تطبيق الموبايل، curl) مسموحة دائماً.
+export function isAllowedOrigin(origin: string | undefined): boolean {
+  if (!origin) return true;
+  return config.clientOrigin.some((pattern) => {
+    if (!pattern.includes('*')) return pattern === origin;
+    const regex = new RegExp(`^${pattern.split('*').map(escapeRegExp).join('[^.]+')}$`);
+    return regex.test(origin);
+  });
+}
