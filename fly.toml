@@ -3,7 +3,7 @@
 # إن كان الاسم ashossend-app محجوزاً، غيّره هنا وفي CLIENT_ORIGIN.
 
 app = "ashossend-app"
-primary_region = "cdg" # باريس — غيّرها إن أردت منطقة أقرب (مثل mad أو fra)
+primary_region = "fra" # فرانكفورت — غيّرها إن أردت منطقة أخرى (lhr, sin, nrt, iad, sjc)
 
 [build]
   [build.args]
