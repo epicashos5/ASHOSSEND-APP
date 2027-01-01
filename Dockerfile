@@ -14,7 +14,6 @@ COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
-COPY apps/mobile/package.json apps/mobile/
 # نثبّت اعتماديات الحزم الثلاث المطلوبة فقط (بدون Expo للموبايل) حتى تكون الصورة صغيرة
 RUN npm ci --no-audit --no-fund \
     --workspace @ashossend/shared \
